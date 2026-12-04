@@ -11,3 +11,5 @@ Thumbs.db
 # Personal copies with real backend values (never commit).
 # Repeated here as a safety net; the app folder has the same rule.
 *.personal.yaml
+# Local editor/launch settings (generated with the real client)
+.vscode/

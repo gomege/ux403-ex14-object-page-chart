@@ -6,7 +6,7 @@ A List Report shows **products**. Its Object Page gets a **column chart** with t
 
 This needs two CDS views: one for the product list and one for the chart data, linked by an association. A `#CHART_REFERENCE` facet on the product view points to the chart annotation of the data view.
 
-**State of this repository: starter setup (03.12.2026).** The repository structure, conventions and backend source are prepared. The backend objects and the Fiori Elements app do not exist yet. See [Status](#status).
+**State of this repository: chart working (04.12.2026).** Backend objects are active in the company sandbox and pushed with abapGit. The Fiori Elements app is generated, and the Object Page shows the column chart with company names against the live service. See [Status](#status).
 
 ---
 
@@ -37,6 +37,7 @@ The new repository is **independent**: no shared Git history, no submodule, no s
 - **Git is the source of truth for everything else** (`README.md`, `.abapgit.xml`, `fiorielements-FE/`).
 - The Mac cannot reach IDES. The app is therefore built from **metadata snapshots** exported from IDES and runs with **mock data**. A live test against IDES is an open point.
 - This README is the channel into the Remote Desktop session: open it on GitHub there and copy the source below into ADT.
+- **Office setup (from 04.12.2026):** the office Windows PC reaches the **company sandbox** directly. The backend objects were created there, and the app was generated and tested against it. No Remote Desktop session or snapshot transfer is needed in this setup.
 
 ---
 
@@ -51,7 +52,7 @@ The new repository is **independent**: no shared Git history, no submodule, no s
 | CDS view (chart data) | `ZCDS_UX403_CHART_D_00` | SQL view `ZCDSUX403CD00` |
 | Metadata extensions | `ZCDS_UX403_CHART_00_UI`, `ZCDS_UX403_CHART_D_00_UI` | all `@UI.*` annotations |
 | OData service | `ZCDS_UX403_CHART_00_CDS` | generated on activation |
-| Fiori Elements app | folder `fiorielements-FE/`, app ID `ztrainchart.productchart` (proposal) | namespace is fixed once generated |
+| Fiori Elements app | folder `fiorielements-FE/`, app ID `ztrainchart.productchart` | namespace `ztrainchart`, module `productchart` |
 
 ---
 
@@ -98,7 +99,7 @@ Information that must be known **before** the objects and the app are created.
 | UI annotations directly in the CDS views | `@UI.*` in two metadata extensions (convention since Ex06). `@DefaultAggregation`, `@OData.publish` and the association stay in the views. |
 | Source from template files on the course drive | `Template2` (data view) taken from the course screenshot; `Template1` (product view) rebuilt from `SEPM_I_Product` |
 | Service registered in the course package | Registered as **local object**, so system-specific objects stay out of this public repository |
-| App generated against the live system | App generated from metadata snapshots; mock data only |
+| App generated in SAP Business Application Studio via a destination | App generated with the SAP Fiori application generator in VS Code on a Windows PC, connected directly to the company sandbox (no destination, credentials not stored) |
 
 ---
 
@@ -258,15 +259,32 @@ In the browser of the Remote Desktop session, save:
 
 Transfer both files to the Mac, **into a folder outside the repository**. Before they are committed, absolute host URLs are replaced by relative `/sap/...` paths, and no host, client or system ID may remain.
 
-## 10. Scaffold the Fiori Elements app (Mac)
+## 10. Scaffold the Fiori Elements app
 
-Done with the Fiori MCP server (`generate_fiori_app_odata`), from the cleaned snapshot:
+**Done on 04.12.2026** with the SAP Fiori application generator 1.34.0 in VS Code (Windows office PC), connected directly to the company sandbox. Credentials were not stored.
 
-- List Report / Object Page, OData V2, main entity `ZCDS_UX403_CHART_00`, `ui5Version` = IDES version
-- **No generated LROP or form annotations.** UI annotations come from the backend, and local annotations would override them (lesson from Ex06).
-- Placeholders for host, client and destination in all `ui5*.yaml`; real values only in untracked `*.personal.yaml`
-- Annotation document as a second data source, as in `fiorielements-sadl`
-- Checks: `run_manifest_validation`, `run_ui5_linter`, `npm run start-mock`
+| Generator step | Value |
+|---|---|
+| Template | List Report Page (OData V2) |
+| Data source | Connect to a System → new ABAP On-Premise system (URL + client) |
+| Service / main entity | `ZCDS_UX403_CHART_00_CDS` / `ZCDS_UX403_CHART_00`, no navigation entity |
+| Table columns | not added automatically (they come from `@UI.lineItem`); responsive table |
+| Module / namespace | `productchart` / `ztrainchart` → app ID `ztrainchart.productchart` |
+| SAPUI5 version | 1.136.23 (as the sandbox) |
+| Deployment / FLP config | not added |
+
+After generation:
+
+- Folder `productchart/` renamed to `fiorielements-FE/`.
+- Host and client replaced by placeholders in `ui5.yaml`, `ui5-mock.yaml`, `ui5-local.yaml`; absolute service URLs in `.appGenInfo.json` and the app `README.md` made relative. Real values only in the untracked `ui5.personal.yaml` (start with `npm run start-personal`).
+- The generator also writes `.vscode/launch.json` in the repository root with the real client; `.vscode/` is ignored.
+- `manifest.json` migrated to version 2 (as in `fiorielements-sadl`); `sap.chart` and `sap.viz` added to `ui5-local.yaml`; `.nvmrc` (`22`) added for the Mac.
+- The generator already includes the annotation document `ZCDS_UX403_CHART_00_CDS_VAN` as a second data source, and creates no local LROP annotations.
+- Checks: `run_manifest_validation` valid, `run_ui5_linter` 0 findings.
+
+**Test (live, sandbox):** Go → products → Object Page shows *General Information* and the column chart *Gross Amount By Customer* with company names.
+
+**Test (mock):** `npm run start-mock` shows the product list; the chart stays empty, because the generated mock data has no link between products and sales.
 
 ---
 
@@ -291,10 +309,11 @@ Not carried over: the branch-per-exercise chain. One exercise per repository, so
 
 ## Open Assumptions
 
-- **Live test against IDES.** The Mac cannot reach IDES. Options: run the preview on the Remote Desktop host, upload a build with `/UI5/UI5_REPOSITORY_LOAD`, or deploy from there. A deploy package must never be the abapGit package.
-- **Chart in mock mode.** The OData V2 mock server may not handle the aggregated chart entity set. If the chart stays empty in mock mode, it is validated live.
-- **Product field list.** `Template1` is rebuilt; the names of *Main Category* and *Category* are still to be confirmed in IDES.
-- **`@UI.chart` in a metadata extension** is expected to work, but has not been confirmed in the IDES release yet.
+- **Live test against IDES.** Not needed for the exercise any more (validated in the company sandbox). From the Mac, IDES is still reachable only via Remote Desktop. A deploy package must never be the abapGit package.
+- **Chart in mock mode.** Confirmed empty (see step 10). Hand-written mock data for `ZCDS_UX403_CHART_D_00` could fill it; not done.
+- **Product field list.** *Main Category* and *Category* are not in the view yet; the Object Page shows *Product* and *Type Code* only.
+- **`@UI.chart` in a metadata extension:** ✅ confirmed working in the company sandbox.
+- **Two backends.** abapGit links this repository to one package per system. If IDES is linked as well, only one system should push to `main`; the other only pulls.
 - **App experience.** OData V2 List Report / Object Page, as in the course. `@OData.publish` produces OData V2; OData V4 would need a RAP service binding and is out of scope.
 - **Later exercises** with other data sources (e.g. `SEPM_I_Stock`, `SEPM_P_SalesOrderItemCube`) get their own repositories.
 
@@ -303,30 +322,34 @@ Not carried over: the branch-per-exercise chain. One exercise per repository, so
 ## Course Errata
 
 - Task 4, step 3 names `CustomerName` as the dimension. The table and the screenshot use `CompanyName`, which is the element name in the data view.
-- The result screenshot shows a single bar labelled *No value* on the company axis. Check in IDES whether the company names appear.
+- The result screenshot shows a single bar labelled *No value* on the company axis. In the company sandbox the company names appear correctly.
 
 ---
 
 ## Status
 
-**Starter setup (03.12.2026)**
+**Chart working (04.12.2026)**
 
 - ✅ repository created; conventions, `.abapgit.xml` and `.gitignore` copied
 - ✅ Claude Code files protected by local Git hooks
 - ✅ backend source prepared (steps 2–5)
-- [ ] checklist *Before Scaffolding* completed
-- [ ] backend objects created and activated in IDES
-- [ ] service registered as local object and verified
-- [ ] backend pushed with abapGit
-- [ ] metadata snapshots exported and cleaned
-- [ ] Fiori Elements app scaffolded and validated in mock mode
-- [ ] chart validated against the live service
+- ✅ backend objects created and activated (company sandbox)
+- ✅ service registered as local object: no `SICF`/`IWSG` in `src/`; one `SUSH` file (authorization defaults, no system data)
+- ✅ backend pushed with abapGit
+- ✅ Fiori Elements app generated, cleaned and validated (step 10)
+- ✅ chart validated against the live service
+- [ ] *Main Category* and *Category* added to the product view
+- [ ] optional: app improvements with the Fiori MCP server
 
 ---
 
 ## Lessons Learned
 
-*To be filled in during the exercise.*
+- **On a desktop PC the Fiori generator connects directly to an ABAP system** (URL + client). A destination is only needed in SAP Business Application Studio.
+- **The generator writes system details into several files:** `ui5*.yaml`, `.appGenInfo.json`, the app `README.md` and `.vscode/launch.json`. Check all of them before the first commit; the metadata snapshots themselves contained no host.
+- **`@UI.chart` works in a metadata extension.** The `#CHART_REFERENCE` facet becomes `UI.ReferenceFacet` with target `to_Sales/@UI.Chart`; `@DefaultAggregation: #SUM` makes the data entity `sap:semantics="aggregate"`.
+- **The chart shows company names**, unlike the course screenshot (*No value*).
+- **The generated mock data does not follow associations**, so an Object Page chart stays empty in mock mode.
 
 ---
 
