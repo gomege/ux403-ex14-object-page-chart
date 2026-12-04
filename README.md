@@ -6,7 +6,7 @@ A List Report shows **products**. Its Object Page gets a **column chart** with t
 
 This needs two CDS views: one for the product list and one for the chart data, linked by an association. A `#CHART_REFERENCE` facet on the product view points to the chart annotation of the data view.
 
-**State of this repository: chart working (04.12.2026).** Backend objects are active in the company sandbox and pushed with abapGit. The Fiori Elements app is generated, and the Object Page shows the column chart with company names against the live service. See [Status](#status).
+**State of this repository: chart working, deploy prepared (04.12.2026).** Backend objects are active in the company sandbox and pushed with abapGit. The Fiori Elements app is generated, and the Object Page shows the column chart with company names against the live service. The deployment as BSP `ZUX403_CHART` is configured (step 11). See [Status](#status).
 
 ---
 
@@ -286,6 +286,29 @@ After generation:
 
 **Test (mock):** `npm run start-mock` shows the product list; the chart stays empty, because the generated mock data has no link between products and sales.
 
+**Later change (via Fiori MCP server):** `dataLoadSettings.loadDataOnAppLaunch: "always"` on the List Report, so the products load without **Go**. It applies to the *Standard* variant only; a user default variant without *Apply Automatically* overrides it.
+
+## 11. Deploy to the company sandbox
+
+| Item | Value |
+|---|---|
+| BSP application | `ZUX403_CHART` → `/sap/bc/ui5_ui5/sap/zux403_chart/` |
+| Package | `$ZCODE_UX403_UI` (local, **not** the abapGit package, otherwise abapGit would serialize the BSP into `src/`); no transport |
+| Config | `ui5-deploy.yaml` (tracked, placeholders); real host and client in the untracked `ui5-deploy.personal.yaml` |
+
+1. If it doesn't exist yet: create the package `$ZCODE_UX403_UI` in ADT (local package, no transport layer).
+2. Create `ui5-deploy.personal.yaml` if missing: copy `ui5-deploy.yaml` and fill in host and client.
+3. In `fiorielements-FE/`: `npm run deploy-test` (test mode: nothing is written), check the summary, then `npm run deploy`. Both ask for the SAP user and password.
+4. Test `/sap/bc/ui5_ui5/sap/zux403_chart/index.html` in the sandbox. A launchpad tile is a separate, optional step.
+
+`npm run undeploy` removes the BSP again.
+
+## Continue on another computer
+
+- **Git** has everything except personal values: clone or `git pull`, then `npm ci` in `fiorielements-FE/` (Node ≥ 22.13, see `.nvmrc`).
+- **Recreate the untracked files:** `ui5.personal.yaml` and `ui5-deploy.personal.yaml` (copy the tracked file, fill in host and client). `.vscode/launch.json` is optional.
+- **Mock preview** works everywhere: `npm run start-mock`. Live preview and deploy need a network route to the sandbox (office network).
+
 ---
 
 ## Conventions Carried Over
@@ -338,8 +361,11 @@ Not carried over: the branch-per-exercise chain. One exercise per repository, so
 - ✅ backend pushed with abapGit
 - ✅ Fiori Elements app generated, cleaned and validated (step 10)
 - ✅ chart validated against the live service
+- ✅ list loads on app launch (Fiori MCP server)
+- ✅ deploy configuration prepared (step 11): BSP `ZUX403_CHART`, package `$ZCODE_UX403_UI`
+- [ ] deployed and tested in the sandbox (step 11)
 - [ ] *Main Category* and *Category* added to the product view
-- [ ] optional: app improvements with the Fiori MCP server
+- [ ] optional: more app improvements with the Fiori MCP server (chart variant management, tab layout, Excel export)
 
 ---
 
