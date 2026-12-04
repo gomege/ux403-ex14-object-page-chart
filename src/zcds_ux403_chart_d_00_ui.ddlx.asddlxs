@@ -1,0 +1,14 @@
+@Metadata.layer: #CORE
+@UI.chart: [ { title:       'Gross Amount By Customer',
+               description: 'Gross Amount By Customer',
+               chartType:   #COLUMN,
+               dimensions:  [ 'CompanyName' ],
+               measures:    [ 'GrossAmount' ] } ]
+annotate view ZCDS_UX403_CHART_D_00 with
+{
+  @UI.lineItem: [ { position: 10 } ]
+  CompanyName;
+
+  @UI.lineItem: [ { position: 20 } ]
+  GrossAmount;
+}

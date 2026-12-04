@@ -1,0 +1,10 @@
+{
+  "BASEINFO": {
+    "FROM": [
+      "SEPM_I_PRODUCT"
+    ],
+    "ASSOCIATED": [
+      "ZCDS_UX403_CHART_D_00"
+    ]
+  }
+}
